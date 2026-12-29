@@ -249,10 +249,22 @@ def research_and_write_script(config: dict, used_topics: list[str], video_format
         title_rule = "catchy YouTube Shorts title under 90 chars including #Shorts"
         scene_count_note = "4 distinct punchy scenes (~26-32 spoken words each)"
 
+    is_hindi = str(config.get("kokoro_lang", "en-us")).strip().lower().startswith("hi")
+    if is_hindi:
+        lang_rule = (
+            "Write 'hook', 'yt_title', 'yt_description', 'chapter_title', 'headline', 'subtext', "
+            "and 'narration' in natural, conversational HINDI using Devanagari script (हिंदी). "
+            "End spoken Hindi sentences with '।' (danda). Keep 'pixabay_query' in English keywords "
+            "and keep '#Shorts' in English for Shorts titles."
+        )
+    else:
+        lang_rule = "Write all text fields in clear, engaging English."
+
     prompt = f"""
 You are an original educational scriptwriter focused on high viewer retention and factual accuracy.
 Channel niche: {config.get('channel_niche', 'Technology and Science')}
 Video format: {video_format} ({target_spec})
+Language requirement: {lang_rule}
 
 Grounded research candidates (public / open / CC0 / metadata APIs):
 {candidates}

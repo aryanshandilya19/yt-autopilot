@@ -57,11 +57,84 @@ def _fmt_ass_time(sec: float) -> str:
     return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
 
 
-def write_ass_captions(words: list[dict], out_path: Path, width: int, height: int, is_longform: bool = False):
+def get_caption_font(lang: str = "en-us") -> str:
+    if str(lang).strip().lower().startswith("hi"):
+        return "Nirmala UI" if os.name == "nt" else "Noto Sans Devanagari"
+    return "DejaVu Sans"
+
+
+def _ass_color_rgb(rgb: tuple[int, int, int]) -> str:
+    return f"&H00{rgb[2]:02X}{rgb[1]:02X}{rgb[0]:02X}"
+
+
+def _clean_ass_text(s: str) -> str:
+    return str(s).replace("{", "").replace("}", "").replace("\\", "").strip()
+
+
+def burn_ass_text_on_image(
+    base_png: Path,
+    out_png: Path,
+    w: int,
+    h: int,
+    items: list[dict],
+    font_name: str,
+    is_jpg: bool = False,
+):
+    """Burns complex-script (e.g. Devanagari) text onto an image via FFmpeg libass (HarfBuzz shaping)."""
+    styles = []
+    events = []
+    for idx, it in enumerate(items):
+        name = f"S{idx}"
+        size = int(it["size"])
+        bold = -1 if it.get("bold", True) else 0
+        color = _ass_color_rgb(it.get("color", (255, 255, 255)))
+        outline = int(it.get("outline", 0))
+        shadow = int(it.get("shadow", 0))
+        styles.append(
+            f"Style: {name},{font_name},{size},{color},&H0000FFFF,&H00000000,&H96000000,"
+            f"{bold},0,0,0,100,100,0,0,1,{outline},{shadow},7,0,0,0,1"
+        )
+        wrapped = textwrap.wrap(_clean_ass_text(it["text"]), width=int(it.get("wrap", 24)))[: int(it.get("max_lines", 3))]
+        txt = r"\N".join(wrapped)
+        x, y = int(it["x"]), int(it["y"])
+        events.append(f"Dialogue: 0,0:00:00.00,0:00:05.00,{name},,0,0,0,,{{\\an7\\pos({x},{y})}}{txt}")
+
+    ass_file = out_png.with_suffix(".ass")
+    ass_content = (
+        f"[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 2\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        + "\n".join(styles)
+        + "\n\n[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+        + "\n".join(events)
+        + "\n"
+    )
+    ass_file.write_text(ass_content, encoding="utf-8-sig")
+
+    cmd = ["ffmpeg", "-y", "-i", base_png.name, "-vf", f"ass={ass_file.name}", "-frames:v", "1"]
+    if is_jpg:
+        cmd.extend(["-q:v", "3"])
+    cmd.append(out_png.name)
+    run_cmd(cmd, cwd=out_png.parent)
+    ass_file.unlink(missing_ok=True)
+
+
+def write_ass_captions(
+    words: list[dict],
+    out_path: Path,
+    width: int,
+    height: int,
+    is_longform: bool = False,
+    font_name: str = "DejaVu Sans",
+):
     font_size = 50 if is_longform else 68
     margin_v = 72 if is_longform else 440
     chunk_size = 7 if is_longform else 3
 
+    spacing = 0 if font_name != "DejaVu Sans" else 1
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -70,7 +143,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,{font_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,-1,0,0,0,100,100,1,0,1,4,2,2,80,80,{margin_v},1
+Style: Default,{font_name},{font_size},&H00FFFFFF,&H0000FFFF,&H00000000,&H96000000,-1,0,0,0,100,100,{spacing},0,1,4,2,2,80,80,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -100,7 +173,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             lines.append(
                 f"Dialogue: 0,{_fmt_ass_time(ev_start)},{_fmt_ass_time(ev_end)},Default,,0,0,0,,{' '.join(parts)}\n"
             )
-    out_path.write_text("".join(lines), encoding="utf-8")
+    out_path.write_text("".join(lines), encoding="utf-8-sig")
 
 
 def _hex_to_rgb(hex_color: str, fallback=(56, 189, 248)) -> tuple[int, int, int]:
@@ -113,7 +186,7 @@ def _hex_to_rgb(hex_color: str, fallback=(56, 189, 248)) -> tuple[int, int, int]
         return fallback
 
 
-def make_original_card_png(headline: str, subtext: str, brand_tag: str, accent_hex: str, index: int, w: int, h: int, out_png: Path):
+def make_original_card_png(headline: str, subtext: str, brand_tag: str, accent_hex: str, index: int, w: int, h: int, out_png: Path, lang: str = "en-us"):
     accent = _hex_to_rgb(accent_hex)
     img = Image.new("RGB", (w, h), (10, 14, 26))
     draw = ImageDraw.Draw(img)
@@ -147,8 +220,26 @@ def make_original_card_png(headline: str, subtext: str, brand_tag: str, accent_h
 
     draw.rounded_rectangle(badge_box, radius=32, fill=accent)
     draw.text((badge_box[0] + 30, badge_box[1] + 13), f"{brand_tag[:16]}  •  {index + 1:02d}", font=load_font(32, True), fill=(10, 14, 26))
-
     draw.rounded_rectangle(bar_box, radius=8, fill=accent)
+
+    if str(lang).strip().lower().startswith("hi"):
+        base_png = out_png.with_name(out_png.stem + "_base.png")
+        img.save(base_png)
+        sub_y = bar_box[3] - 90 if is_wide else 900
+        burn_ass_text_on_image(
+            base_png,
+            out_png,
+            w,
+            h,
+            [
+                {"text": headline, "x": head_x, "y": head_y, "size": head_sz + 8, "bold": True, "color": (255, 255, 255), "wrap": wrap_w + 4, "max_lines": 3, "shadow": 2},
+                {"text": subtext, "x": head_x, "y": sub_y, "size": sub_sz + 8, "bold": False, "color": (203, 213, 225), "wrap": sub_wrap + 6, "max_lines": 3, "shadow": 1},
+            ],
+            font_name=get_caption_font(lang),
+        )
+        base_png.unlink(missing_ok=True)
+        return
+
     head_font = load_font(head_sz, True)
     y_cur = head_y
     for line in textwrap.wrap(headline.upper(), width=wrap_w)[:4]:
@@ -164,15 +255,29 @@ def make_original_card_png(headline: str, subtext: str, brand_tag: str, accent_h
     img.save(out_png)
 
 
-def make_broll_overlay_png(headline: str, subtext: str, brand_tag: str, accent_hex: str, index: int, w: int, h: int, out_png: Path):
+def make_broll_overlay_png(headline: str, subtext: str, brand_tag: str, accent_hex: str, index: int, w: int, h: int, out_png: Path, lang: str = "en-us"):
     accent = _hex_to_rgb(accent_hex)
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
+    is_hi = str(lang).strip().lower().startswith("hi")
 
     if w > h:
         panel = [80, 72, w - 80, 390]
         draw.rounded_rectangle(panel, radius=28, fill=(10, 14, 26, 180))
         draw.text((120, 102), f"{brand_tag[:16]}  •  {index + 1:02d}", font=load_font(28, True), fill=accent + (255,))
+        if is_hi:
+            base_png = out_png.with_name(out_png.stem + "_base.png")
+            img.save(base_png)
+            burn_ass_text_on_image(
+                base_png, out_png, w, h,
+                [
+                    {"text": headline, "x": 120, "y": 148, "size": 62, "bold": True, "color": (255, 255, 255), "wrap": 36, "max_lines": 2, "shadow": 2},
+                    {"text": subtext, "x": 120, "y": 292, "size": 36, "bold": False, "color": (226, 232, 240), "wrap": 62, "max_lines": 2, "shadow": 1},
+                ],
+                font_name=get_caption_font(lang),
+            )
+            base_png.unlink(missing_ok=True)
+            return
         y_cur = 148
         for line in textwrap.wrap(headline.upper(), width=32)[:2]:
             draw.text((120, y_cur), line, font=load_font(56, True), fill=(255, 255, 255, 255))
@@ -185,6 +290,19 @@ def make_broll_overlay_png(headline: str, subtext: str, brand_tag: str, accent_h
         panel = [65, 160, w - 65, 620]
         draw.rounded_rectangle(panel, radius=32, fill=(10, 14, 26, 180))
         draw.text((105, 198), f"{brand_tag[:16]}  •  {index + 1:02d}", font=load_font(32, True), fill=accent + (255,))
+        if is_hi:
+            base_png = out_png.with_name(out_png.stem + "_base.png")
+            img.save(base_png)
+            burn_ass_text_on_image(
+                base_png, out_png, w, h,
+                [
+                    {"text": headline, "x": 105, "y": 262, "size": 70, "bold": True, "color": (255, 255, 255), "wrap": 22, "max_lines": 3, "shadow": 2},
+                    {"text": subtext, "x": 105, "y": 500, "size": 40, "bold": False, "color": (226, 232, 240), "wrap": 36, "max_lines": 2, "shadow": 1},
+                ],
+                font_name=get_caption_font(lang),
+            )
+            base_png.unlink(missing_ok=True)
+            return
         y_cur = 262
         for line in textwrap.wrap(headline.upper(), width=17)[:3]:
             draw.text((105, y_cur), line, font=load_font(64, True), fill=(255, 255, 255, 255))
@@ -258,6 +376,7 @@ def build_video(script_data: dict, config: dict, work_dir: Path, video_format: s
     scenes = script_data["scenes"]
     pixabay_key = os.getenv("PIXABAY_API_KEY", "").strip() if config.get("use_pixabay_broll", True) else ""
     brand_tag = config.get("brand_tag", "DEEP SIGNAL")
+    lang = config.get("kokoro_lang", "en-us")
 
     clip_files, audio_files, all_words, provenance, chapter_lines = [], [], [], [], []
     running_t = 0.0
@@ -299,7 +418,7 @@ def build_video(script_data: dict, config: dict, work_dir: Path, video_format: s
         if prov:
             provenance.append(prov)
             ov_png = work_dir / f"overlay_{i}.png"
-            make_broll_overlay_png(sc["headline"], sc.get("subtext", ""), brand_tag, sc.get("accent_hex", "#38bdf8"), i, w, h, ov_png)
+            make_broll_overlay_png(sc["headline"], sc.get("subtext", ""), brand_tag, sc.get("accent_hex", "#38bdf8"), i, w, h, ov_png, lang=lang)
             run_cmd([
                 "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(raw_broll), "-i", str(ov_png),
                 "-t", f"{sc_dur:.2f}",
@@ -309,7 +428,7 @@ def build_video(script_data: dict, config: dict, work_dir: Path, video_format: s
             ])
         else:
             card_png = work_dir / f"card_{i}.png"
-            make_original_card_png(sc["headline"], sc.get("subtext", ""), brand_tag, sc.get("accent_hex", "#38bdf8"), i, w, h, card_png)
+            make_original_card_png(sc["headline"], sc.get("subtext", ""), brand_tag, sc.get("accent_hex", "#38bdf8"), i, w, h, card_png, lang=lang)
             frames = max(int(math.ceil(sc_dur * 30)), 30)
             denom = max(frames - 1, 1)
             run_cmd([
@@ -337,7 +456,7 @@ def build_video(script_data: dict, config: dict, work_dir: Path, video_format: s
 
     total_dur = get_audio_duration(merged_wav)
     ass_path = work_dir / "captions.ass"
-    write_ass_captions(all_words, ass_path, w, h, is_longform=is_longform)
+    write_ass_captions(all_words, ass_path, w, h, is_longform=is_longform, font_name=get_caption_font(lang))
 
     final_mp4 = work_dir / "final_video.mp4"
     wave_w, wave_h, wave_y, bar_h = (1200, 70, 865, 12) if is_longform else (880, 90, 1530, 14)

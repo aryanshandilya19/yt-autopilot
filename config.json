@@ -1,23 +1,25 @@
 {
-  "channel_niche": "AI breakthroughs, software engineering, productivity, and space science explained clearly for global English audiences",
-  "target_region": "US",
+  "channel_niche": "Fascinating science discoveries, human psychology insights, and mind-blowing facts explained clearly in Hindi",
+  "target_region": "IN",
   "youtube_category_id": "27",
-  "format_schedule": ["short", "longform", "short", "short"],
+  "format_schedule": ["short", "short", "longform", "short", "short", "longform", "short"],
   "youtube_search_queries": [
-    "AI breakthroughs explained",
-    "software engineering tips",
-    "space science discovery"
+    "science facts explained hindi",
+    "psychology facts hindi",
+    "amazing science discoveries"
   ],
   "openalex_topics": [
-    "artificial intelligence",
-    "computer science",
-    "software engineering"
+    "cognitive psychology",
+    "neuroscience",
+    "social psychology",
+    "evolutionary biology",
+    "astronomy"
   ],
-  "arxiv_categories": ["cs.AI", "cs.LG", "cs.SE"],
+  "arxiv_categories": ["q-bio.NC", "physics.pop-ph", "astro-ph.CO"],
   "enable_google_trends_rss": false,
-  "kokoro_voice": "af_heart",
-  "kokoro_lang": "en-us",
-  "kokoro_speed": 1.02,
+  "kokoro_voice": "hf_alpha",
+  "kokoro_lang": "hi",
+  "kokoro_speed": 1.0,
   "kokoro_model_path": "models/kokoro-v1.0.onnx",
   "kokoro_voices_path": "models/voices-v1.0.bin",
   "whisper_model": "base",

@@ -19,7 +19,7 @@ def _split_long_sentence(sentence: str, max_words: int) -> list[str]:
 
 
 def _chunk_text(text: str, max_words: int = 40) -> list[str]:
-    raw_sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    raw_sentences = re.split(r"(?<=[.!?।॥])\s+", text.strip())
     units = []
     for sent in raw_sentences:
         sent = sent.strip()
@@ -55,6 +55,24 @@ def get_whisper_model(model_name: str = "base") -> WhisperModel:
     return _WHISPER_CACHE[model_name]
 
 
+def _align_chunk_words(chunks: list[str], chunk_spans: list[tuple[float, float]]) -> list[dict]:
+    """Maps ground-truth script tokens across exact Kokoro chunk audio durations (weighted by length)."""
+    words = []
+    for chunk, (t_start, t_end) in zip(chunks, chunk_spans):
+        tokens = [tok for tok in chunk.split() if tok.strip()]
+        if not tokens:
+            continue
+        dur = max(t_end - t_start, 0.2)
+        weights = [max(len(tok), 2) for tok in tokens]
+        total_w = float(sum(weights))
+        cur = t_start
+        for tok, w in zip(tokens, weights):
+            span = dur * (w / total_w)
+            words.append({"text": tok, "start": cur, "end": cur + span})
+            cur += span
+    return words
+
+
 def synthesize_and_align(
     text: str,
     wav_path: Path,
@@ -72,24 +90,36 @@ def synthesize_and_align(
             "model-files-v1.1 GitHub release into models/."
         )
 
+    is_hindi = str(lang).strip().lower().startswith("hi")
     kokoro = Kokoro(model_path, voices_path)
-    chunks = _chunk_text(text)
+    chunks = _chunk_text(text, max_words=18 if is_hindi else 40)
     if not chunks:
         raise ValueError("Narration text is empty.")
 
     audio_parts = []
+    chunk_spans: list[tuple[float, float]] = []
     sr = 24000
+    cursor = 0.0
+    pause_sec = 0.18
     for idx, chunk in enumerate(chunks):
         print(f"[KOKORO] Chunk {idx + 1}/{len(chunks)} ({len(chunk.split())} words)")
         samples, sr = kokoro.create(chunk, voice=voice, speed=speed, lang=lang)
         arr = np.asarray(samples, dtype=np.float32).reshape(-1)
+        chunk_dur = len(arr) / float(sr)
+        chunk_spans.append((cursor, cursor + chunk_dur))
         audio_parts.append(arr)
+        cursor += chunk_dur
         if idx < len(chunks) - 1:
-            audio_parts.append(np.zeros(int(sr * 0.18), dtype=np.float32))
+            audio_parts.append(np.zeros(int(sr * pause_sec), dtype=np.float32))
+            cursor += pause_sec
 
     full_audio = np.concatenate(audio_parts)
     total_dur = max(len(full_audio) / float(sr), 0.5)
     sf.write(str(wav_path), full_audio, sr, subtype="PCM_16")
+
+    if is_hindi:
+        # Whisper base transcribes Hindi audio in Urdu script; keep exact Devanagari words aligned to Kokoro chunk durations.
+        return _align_chunk_words(chunks, chunk_spans)
 
     words = []
     try:
@@ -106,10 +136,5 @@ def synthesize_and_align(
         print(f"[ALIGN] faster-whisper failed, using even-spacing fallback: {e}")
 
     if not words:
-        tokens = text.split()
-        step = total_dur / max(len(tokens), 1)
-        words = [
-            {"text": tok, "start": i * step, "end": (i + 1) * step}
-            for i, tok in enumerate(tokens)
-        ]
+        return _align_chunk_words(chunks, chunk_spans)
     return words

@@ -1,7 +1,7 @@
 import textwrap
 from pathlib import Path
 from PIL import Image, ImageDraw
-from video_builder import _hex_to_rgb, load_font
+from video_builder import _hex_to_rgb, burn_ass_text_on_image, get_caption_font, load_font
 
 
 def make_thumbnail(
@@ -10,6 +10,7 @@ def make_thumbnail(
     brand_tag: str,
     accent_hex: str,
     out_jpg: Path,
+    lang: str = "en-us",
 ) -> Path:
     """Creates an original 1280x720 custom thumbnail (JPEG < 2 MB) for long-form videos."""
     w, h = 1280, 720
@@ -34,6 +35,24 @@ def make_thumbnail(
 
     draw.rounded_rectangle([72, 74, 420, 138], radius=32, fill=accent)
     draw.text((104, 88), brand_tag.upper()[:18], font=load_font(30, True), fill=(10, 14, 26))
+
+    if str(lang).strip().lower().startswith("hi"):
+        base_png = out_jpg.with_name(out_jpg.stem + "_base.png")
+        img.save(base_png)
+        burn_ass_text_on_image(
+            base_png,
+            out_jpg,
+            w,
+            h,
+            [
+                {"text": hook_text, "x": 72, "y": 190, "size": 116, "bold": True, "color": (255, 255, 255), "wrap": 18, "max_lines": 3, "outline": 3, "shadow": 4},
+                {"text": subtitle, "x": 76, "y": 545, "size": 46, "bold": False, "color": (226, 232, 240), "wrap": 46, "max_lines": 2, "shadow": 2},
+            ],
+            font_name=get_caption_font(lang),
+            is_jpg=True,
+        )
+        base_png.unlink(missing_ok=True)
+        return out_jpg
 
     hook_lines = textwrap.wrap(hook_text.upper(), width=14)[:3]
     hook_font = load_font(104, True)

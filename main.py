@@ -76,6 +76,7 @@ def main():
                 brand_tag=config.get("brand_tag", "DEEP SIGNAL"),
                 accent_hex=first_scene.get("accent_hex", "#38bdf8"),
                 out_jpg=WORK_DIR / "thumbnail.jpg",
+                lang=config.get("kokoro_lang", "en-us"),
             )
 
         desc = script["yt_description"].strip()
