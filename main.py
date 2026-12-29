@@ -80,6 +80,12 @@ def main():
             )
 
         desc = script["yt_description"].strip()
+        required_tags = [str(h).strip() for h in config.get("default_hashtags", []) if str(h).strip().startswith("#")]
+        if mode == "short":
+            required_tags.append("#Shorts")
+        missing_tags = [h for h in required_tags if h.lower() not in desc.lower()]
+        if missing_tags:
+            desc += f"\n\n{' '.join(missing_tags)}"
         if chapters:
             desc += f"\n\nChapters:\n{chapters}"
         sources = [u for u in script.get("source_urls", []) if str(u).startswith("http")][:5]

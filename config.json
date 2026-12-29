@@ -1,25 +1,34 @@
 {
-  "channel_niche": "Fascinating science discoveries, human psychology insights, and mind-blowing facts explained clearly in Hindi",
+  "channel_niche": "Global geopolitics, international relations, and major current affairs explained clearly and neutrally in English",
   "target_region": "IN",
-  "youtube_category_id": "27",
+  "youtube_category_id": "25",
   "format_schedule": ["short", "short", "longform", "short", "short", "longform", "short"],
   "youtube_search_queries": [
-    "science facts explained hindi",
-    "psychology facts hindi",
-    "amazing science discoveries"
+    "geopolitics explained",
+    "world news current affairs explained",
+    "global politics analysis"
   ],
   "openalex_topics": [
-    "cognitive psychology",
-    "neuroscience",
-    "social psychology",
-    "evolutionary biology",
-    "astronomy"
+    "international relations",
+    "geopolitics",
+    "foreign policy",
+    "global economics",
+    "diplomacy"
   ],
-  "arxiv_categories": ["q-bio.NC", "physics.pop-ph", "astro-ph.CO"],
-  "enable_google_trends_rss": false,
-  "kokoro_voice": "hf_alpha",
-  "kokoro_lang": "hi",
-  "kokoro_speed": 1.0,
+  "arxiv_categories": ["econ.GN", "physics.soc-ph"],
+  "enable_google_trends_rss": true,
+  "enable_nasa_donki": false,
+  "default_hashtags": [
+    "#Geopolitics",
+    "#CurrentAffairs",
+    "#WorldNews",
+    "#GlobalPolitics",
+    "#InternationalRelations",
+    "#NewsExplained"
+  ],
+  "kokoro_voice": "af_heart",
+  "kokoro_lang": "en-us",
+  "kokoro_speed": 1.02,
   "kokoro_model_path": "models/kokoro-v1.0.onnx",
   "kokoro_voices_path": "models/voices-v1.0.bin",
   "whisper_model": "base",

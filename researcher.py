@@ -228,7 +228,8 @@ def research_and_write_script(config: dict, used_topics: list[str], video_format
     candidates.extend(fetch_hacker_news(10))
     candidates.extend(fetch_openalex_cc0(config.get("openalex_topics", [])))
     candidates.extend(fetch_arxiv_metadata(config.get("arxiv_categories", [])))
-    candidates.extend(fetch_nasa_donki_space_weather())
+    if config.get("enable_nasa_donki", True):
+        candidates.extend(fetch_nasa_donki_space_weather())
     candidates.extend(fetch_youtube_velocity(yt_key, config.get("youtube_search_queries", [])))
     candidates.extend(
         fetch_google_trends_optional(
@@ -260,9 +261,17 @@ def research_and_write_script(config: dict, used_topics: list[str], video_format
     else:
         lang_rule = "Write all text fields in clear, engaging English."
 
+    default_hashtags = [str(h).strip() for h in config.get("default_hashtags", []) if str(h).strip().startswith("#")]
+    hashtag_hint = " ".join(default_hashtags + (["#Shorts"] if video_format == "short" else []))
+    hashtag_rule = (
+        f"Include 5-8 high-reach, relevant virality hashtags at the end of yt_description "
+        f"(always include relevant tags such as {hashtag_hint or '#Shorts #WorldNews #Geopolitics'}, "
+        f"plus 2-3 specific topic hashtags)."
+    )
+
     prompt = f"""
-You are an original educational scriptwriter focused on high viewer retention and factual accuracy.
-Channel niche: {config.get('channel_niche', 'Technology and Science')}
+You are an original, neutral educational & current-affairs scriptwriter focused on high viewer retention and factual accuracy.
+Channel niche: {config.get('channel_niche', 'Geopolitics and Current Affairs')}
 Video format: {video_format} ({target_spec})
 Language requirement: {lang_rule}
 
@@ -273,9 +282,11 @@ Topics ALREADY covered (do NOT repeat or closely paraphrase):
 {used_topics[-40:]}
 
 RULES:
-- Synthesize an ORIGINAL explanation with mental models, implications, and clear takeaways (do not read headlines verbatim).
-- State only facts supported by the candidate summaries or established general science/CS knowledge. Never invent stats or quotes.
-- Avoid medical, legal, or financial advice, endorsement claims, or impersonation.
+- Synthesize an ORIGINAL explanation with geopolitical context, strategic implications, and clear takeaways (do not read headlines verbatim).
+- Present current affairs neutrally and fairly, noting key perspectives and attributing claims to official/research sources rather than taking partisan sides.
+- State only facts supported by the candidate summaries or well-established history/international relations knowledge. Never invent stats, quotes, or breaking events.
+- Avoid sensationalist misinformation, defamation, medical/legal/financial advice, endorsement claims, or impersonation.
+- {hashtag_rule}
 - Include source_urls for any research item you directly reference.
 
 Return ONLY valid JSON:
@@ -283,8 +294,8 @@ Return ONLY valid JSON:
   "topic": "short unique topic label",
   "hook": "SHORT 2-4 WORD THUMBNAIL HOOK",
   "yt_title": "{title_rule}",
-  "yt_description": "3-4 sentence value-first description (no < or >) + relevant hashtags",
-  "tags": ["tag1", "tag2", "tag3", "tag4", "tag5"],
+  "yt_description": "3-4 sentence value-first description (no < or >) followed by a blank line and 5-8 virality hashtags",
+  "tags": ["geopolitics", "current affairs", "world news", "tag4", "tag5", "tag6", "tag7", "tag8"],
   "source_urls": ["https://..."],
   "scenes": [
     {{
