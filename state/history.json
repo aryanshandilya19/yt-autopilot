@@ -1,6 +1,15 @@
 {
-  "topics_used": [],
+  "topics_used": [
+    "Marlin-4B Compact AI Model"
+  ],
   "episodes_used": [],
-  "published_videos": [],
-  "run_index": 0
+  "published_videos": [
+    {
+      "video_id": "Y4TU_tKVvOM",
+      "mode": "short",
+      "title": "This 2.6GB AI Model Beats Massive Giants at 115 Tokens/Second #Shorts",
+      "privacy": "unlisted"
+    }
+  ],
+  "run_index": 1
 }
