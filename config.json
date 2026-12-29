@@ -1,0 +1,31 @@
+{
+  "channel_niche": "AI breakthroughs, software engineering, productivity, and space science explained clearly for global English audiences",
+  "target_region": "US",
+  "youtube_category_id": "27",
+  "format_schedule": ["short", "longform", "short", "short"],
+  "youtube_search_queries": [
+    "AI breakthroughs explained",
+    "software engineering tips",
+    "space science discovery"
+  ],
+  "openalex_topics": [
+    "artificial intelligence",
+    "computer science",
+    "software engineering"
+  ],
+  "arxiv_categories": ["cs.AI", "cs.LG", "cs.SE"],
+  "enable_google_trends_rss": false,
+  "kokoro_voice": "af_heart",
+  "kokoro_lang": "en-us",
+  "kokoro_speed": 1.02,
+  "kokoro_model_path": "models/kokoro-v1.0.onnx",
+  "kokoro_voices_path": "models/voices-v1.0.bin",
+  "whisper_model": "base",
+  "use_pixabay_broll": true,
+  "background_music_dir": "assets/music",
+  "background_music_credit": "",
+  "affiliate_cta_block": "",
+  "brand_tag": "DEEP SIGNAL",
+  "max_podcast_minutes_to_scan": 30,
+  "podcast_rss_feeds": []
+}

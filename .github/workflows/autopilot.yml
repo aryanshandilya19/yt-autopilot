@@ -1,0 +1,101 @@
+name: Commercial-Safe YouTube Autopilot
+
+on:
+  schedule:
+    # Runs 4x/week (Sun, Mon, Wed, Fri) at 12:30 UTC (6:00 PM IST)
+    - cron: "30 12 * * 0,1,3,5"
+  workflow_dispatch:
+    inputs:
+      run_mode:
+        description: "Override format mode"
+        type: choice
+        default: "auto"
+        options: ["auto", "short", "longform", "podcast_clip"]
+      privacy:
+        description: "Upload privacy status"
+        type: choice
+        default: "unlisted"
+        options: ["unlisted", "private", "public"]
+      dry_run:
+        description: "Skip YouTube upload (render only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install FFmpeg, fonts, and espeak-ng
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore Kokoro-82M Apache-2.0 cache
+        id: kokoro-cache
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: kokoro-v1.0-onnx-bundle
+
+      - name: Download Kokoro-82M weights (first run only)
+        if: steps.kokoro-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p models
+          curl -fSL -o models/kokoro-v1.0.onnx \
+            https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/kokoro-v1.0.onnx
+          curl -fSL -o models/voices-v1.0.bin \
+            https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/voices-v1.0.bin
+          ls -lh models/
+
+      - name: Cache Pixabay metadata lookups
+        uses: actions/cache@v4
+        with:
+          path: cache/pixabay/
+          key: pixabay-cache-${{ github.run_id }}
+          restore-keys: |
+            pixabay-cache-
+
+      - name: Run research, render, and upload
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_MODELS: ${{ vars.GEMINI_MODELS }}
+          OPENROUTER_MODELS: ${{ vars.OPENROUTER_MODELS }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
+          NASA_API_KEY: ${{ secrets.NASA_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || vars.YOUTUBE_PRIVACY || 'unlisted' }}
+          RUN_MODE: ${{ inputs.run_mode || vars.RUN_MODE || 'auto' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python main.py
+
+      - name: Commit history and asset license ledger
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add state/history.json state/licenses_log.json
+          git diff --cached --quiet || (git commit -m "chore: update video history & license log" && git push)

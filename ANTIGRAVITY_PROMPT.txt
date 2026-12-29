@@ -1,0 +1,11 @@
+Read AGENTS.md, ANTIGRAVITY_HANDOFF.md, and .agents/skills/setup-yt-autopilot/SKILL.md in this workspace. All source files for `yt-autopilot` are already created in this folder.
+
+Your job is to set up, verify, and help me deploy this **$0 / no-credit-card, commercial-safe YouTube automation pipeline** end to end on my machine:
+
+1. Check my local prerequisites (`python --version` 3.11+, `git --version`, `ffmpeg -version`). Tell me or install anything missing (I am on Windows PowerShell unless detected otherwise).
+2. Create `.venv`, install `requirements.txt`, and run `python -m py_compile *.py` to verify all scripts compile cleanly.
+3. Create `models/` and download Kokoro-82M Apache-2.0 weights (`kokoro-v1.0.onnx` and `voices-v1.0.bin`) from `https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1/`.
+4. Copy `.env.example` to `.env` if not present. Do NOT ask me to paste API keys into chat—list the exact free keys I need to enter into `.env` myself and wait for my confirmation.
+5. Once I confirm at least one LLM key is in `.env`, run a local dry run (`DRY_RUN=true RUN_MODE=short python main.py`), inspect `work/final_video.mp4` and `work/metadata_preview.json` (plus `ffprobe` resolution/duration), and fix any runtime/font/FFmpeg issues you hit while respecting every constraint in `AGENTS.md` (no `edge-tts`, no Reddit scraping, no paid APIs, keep `unlisted` default).
+6. Next, walk me through one-time Google Cloud Console OAuth setup (no billing card needed, *Publish App* so token stays valid), run `python auth_youtube.py` for me, and remind me to verify my phone number in YouTube Studio for custom 16:9 thumbnails.
+7. Finally, verify `.gitignore` blocks all secret/model/work files, help me push to GitHub, and give me the exact GitHub Secrets & Variables to paste so `.github/workflows/autopilot.yml` runs automatically (starting with a manual `unlisted` `short` test run).
