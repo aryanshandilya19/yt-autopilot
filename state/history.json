@@ -1,6 +1,7 @@
 {
   "topics_used": [
-    "Marlin-4B Compact AI Model"
+    "Marlin-4B Compact AI Model",
+    "Global Steel Supply and Future Scrap Scarcity"
   ],
   "episodes_used": [],
   "published_videos": [
@@ -9,7 +10,13 @@
       "mode": "short",
       "title": "This 2.6GB AI Model Beats Massive Giants at 115 Tokens/Second #Shorts",
       "privacy": "unlisted"
+    },
+    {
+      "video_id": "m4_eIPh7Kgo",
+      "mode": "short",
+      "title": "Why Tomorrow's Green Steel Relies on Yesterday's Scrap #Shorts",
+      "privacy": "unlisted"
     }
   ],
-  "run_index": 1
+  "run_index": 2
 }
