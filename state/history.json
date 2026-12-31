@@ -1,7 +1,8 @@
 {
   "topics_used": [
     "Marlin-4B Compact AI Model",
-    "Global Steel Supply and Future Scrap Scarcity"
+    "Global Steel Supply and Future Scrap Scarcity",
+    "The Geopolitics of the Data Economy and Global Intelligence Infrastructure"
   ],
   "episodes_used": [],
   "published_videos": [
@@ -16,7 +17,13 @@
       "mode": "short",
       "title": "Why Tomorrow's Green Steel Relies on Yesterday's Scrap #Shorts",
       "privacy": "unlisted"
+    },
+    {
+      "video_id": "p0nUVT719f8",
+      "mode": "longform",
+      "title": "How the Global Data Economy is Reshaping International Power and Sovereignty",
+      "privacy": "unlisted"
     }
   ],
-  "run_index": 2
+  "run_index": 3
 }
