@@ -2,7 +2,8 @@
   "topics_used": [
     "Marlin-4B Compact AI Model",
     "Global Steel Supply and Future Scrap Scarcity",
-    "The Geopolitics of the Data Economy and Global Intelligence Infrastructure"
+    "The Geopolitics of the Data Economy and Global Intelligence Infrastructure",
+    "West African Renewable Energy Cooperation"
   ],
   "episodes_used": [],
   "published_videos": [
@@ -23,7 +24,13 @@
       "mode": "longform",
       "title": "How the Global Data Economy is Reshaping International Power and Sovereignty",
       "privacy": "unlisted"
+    },
+    {
+      "video_id": "5v903Ci9MsU",
+      "mode": "short",
+      "title": "Can West Africa Power Its Clean Energy Future Together? #Shorts",
+      "privacy": "unlisted"
     }
   ],
-  "run_index": 3
+  "run_index": 4
 }
